@@ -227,6 +227,14 @@
           <select id="plate-select"><option value="all">All types</option><option value="carbon">Carbon recorded</option><option value="other">Non-carbon / other</option><option value="none">No plate recorded</option></select>
         </label>
       </div>
+      <div class="advanced-group"><div class="advanced-heading"><strong>Energy return</strong><span id="er-source-label">Forefoot · RTINGS</span></div>
+        <div class="minmax advanced-range">
+          <label>Min <input id="er-min" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="Min %" aria-label="Minimum energy return (%)" aria-describedby="er-source-label er-note"></label>
+          <label>Max <input id="er-max" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="Max %" aria-label="Maximum energy return (%)" aria-describedby="er-source-label er-note"></label>
+        </div>
+        <p id="er-note" class="fineprint">Uses measured ER %, not ER/g. Blank limits leave ER unfiltered.</p>
+        <p id="er-error" class="fineprint" role="status" hidden></p>
+      </div>
       <div class="advanced-group"><div class="advanced-heading"><strong>Weight</strong><span id="weight-source-label">Selected laboratory · g</span></div>
         <div class="minmax advanced-range">
           <label>Min <input id="weight-min" type="number" inputmode="decimal" min="0" max="500" placeholder="Min g" aria-label="Minimum shoe weight in grams"></label>
@@ -259,4 +267,4 @@
 <div class="dialog-backdrop" id="dialog-overlay" role="presentation"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="detail-title" id="dialog"><div class="drag"></div><div class="dialoghead"><div><div class="section-label" id="detail-eyebrow">Shoe details</div><h2 id="detail-title">—</h2></div><button class="close" id="close-dialog" aria-label="Close shoe details">✕</button></div><div id="detail-content"></div></section></div>
 <script src="data.js"></script>
 <script src="catalogue.js?v=6ef8d840c8d5"></script>
-<script src="app.js?v=6d405f37110b"></script></body></html>
+<script src="app.js?v=eaa6760152c8"></script></body></html>

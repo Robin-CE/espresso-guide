@@ -13,7 +13,14 @@ section{background:var(--card);padding:10px 12px;border:1px solid var(--line);bo
 <p id="totals">Loading review inventory…</p>
 <p>The same model can appear under both publishers. Their tests are ranked separately. A dash means no usable value was found; it is never counted as zero.</p>
 <div class="controls" aria-label="View"><button id="all" aria-pressed="true" type="button">Full catalogue</button><button id="rank" aria-pressed="false" type="button">All-shoes ER ranking</button></div>
-<div class="controls"><label class="search">Search shoes <input id="q" type="search" placeholder="e.g. Hyperboost Run"></label><label>Lab<select id="lab"><option value="">Both labs</option><option value="runrepeat">RunRepeat</option><option value="rtings">RTINGS</option></select></label><label id="zone-label" hidden>Rank by<select id="zone"><option value="6">Forefoot ER</option><option value="7">Heel ER</option></select></label></div>
+<div class="controls"><label class="search">Search shoes <input id="q" type="search" placeholder="e.g. Hyperboost Run"></label><label>Lab<select id="lab"><option value="">Both labs</option><option value="runrepeat">RunRepeat</option><option value="rtings">RTINGS</option></select></label><label id="zone-label">ER zone<select id="zone"><option value="6">Forefoot ER</option><option value="7">Heel ER</option></select></label></div>
+<div class="controls" aria-label="Energy return range">
+<label>Minimum ER (%) <input id="er-min" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="Min %" aria-describedby="er-note"></label>
+<label>Maximum ER (%) <input id="er-max" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="Max %" aria-describedby="er-note"></label>
+<button id="er-clear" type="button" disabled>Clear ER</button>
+</div>
+<p id="er-note" class="meta">Applies to the selected zone. Each lab is filtered separately.</p>
+<p id="er-error" class="meta" role="status" hidden></p>
 <p id="shown" class="meta" aria-live="polite"></p><div id="rows"></div><button id="load" type="button" hidden>Show more</button>
 <p class="meta">Catalogue evidence can be an original review, a publisher comparison table, or an exact source already present in the database. The site’s eligibility filters still apply in <a href="./">Filtered rankings</a>.</p>
 <noscript><p>This catalogue needs JavaScript to display shoe rows.</p></noscript>
@@ -31,9 +38,17 @@ const add=(el,tag,t,cl)=>{const n=document.createElement(tag);if(t!==null)n.text
 const pct=x=>typeof x==="number"?x.toFixed(1)+"%":"—";
 const safe=(u,lab)=>{try {const a=new URL(u);return a.protocol==="https:"&&({rtings:"www.rtings.com",runrepeat:"runrepeat.com"}[lab]===a.hostname)?a.href:null}catch{return null}};
 function render(){
- by("all").setAttribute("aria-pressed",String(!ranking));by("rank").setAttribute("aria-pressed",String(ranking));by("zone-label").hidden=!ranking;
+ by("all").setAttribute("aria-pressed",String(!ranking));by("rank").setAttribute("aria-pressed",String(ranking));
  const lab=by("lab").value,z=Number(by("zone").value),q=by("q").value.trim().toLowerCase();
- const lists=(lab?[lab]:["runrepeat","rtings"]).map(k=>[k,data.records.filter(x=>x[0]===k&&x[1].toLowerCase().includes(q)&&(!ranking||typeof x[z]==="number"))]);
+ const min=by("er-min"),max=by("er-max"), lo=min.value===""?null:min.valueAsNumber,hi=max.value===""?null:max.valueAsNumber;
+ const active=lo!==null||hi!==null, invalid=min.validity?.valid===false||max.validity?.valid===false;
+ const err=invalid?"Enter an energy return from 0 to 100%.":lo!==null&&hi!==null&&lo>hi?"Minimum energy return cannot exceed maximum.":"";
+ by("er-error").textContent=err;by("er-error").hidden=!err;
+ for(const field of [min,max])field.setAttribute("aria-invalid",String(!!err));
+ by("er-clear").disabled=!active&&!invalid;
+ const hasER=x=>Number.isFinite(x[z]);
+ const matches=x=>!err&&((!ranking&&!active)||hasER(x))&&(!active||((lo===null||x[z]>=lo)&&(hi===null||x[z]<=hi)));
+ const lists=(lab?[lab]:["runrepeat","rtings"]).map(k=>[k,data.records.filter(x=>x[0]===k&&x[1].toLowerCase().includes(q)&&matches(x))]);
  by("rows").replaceChildren();let total=0,displayed=0;
  for(const [k,list] of lists){total+=list.length;if(!list.length)continue;if(ranking)list.sort((a,b)=>b[z]-a[z]||a[1].localeCompare(b[1]));
   const el=add(by("rows"),"section",null);add(el,"h2",labels[k]+" · "+list.length);
@@ -50,11 +65,12 @@ function render(){
   }
  }
  by("shown").textContent=ranking?total+" reviews with "+(z===6?"forefoot":"heel")+" ER · "+displayed+" shown":total+" source reviews · "+displayed+" shown · forefoot / heel";
- if(!total)add(by("rows"),"p","No reviews match these filters.","no");by("load").hidden=displayed>=total;
+ if(!total&&!err)add(by("rows"),"p","No reviews match these filters.","no");by("load").hidden=displayed>=total;
 }
 function reset(){limit=60;render()}
 by("all").onclick=()=>{ranking=false;reset()};by("rank").onclick=()=>{ranking=true;reset()};
-for(const id of ["lab","zone"])by(id).onchange=reset;by("q").oninput=reset;
+for(const id of ["lab","zone"])by(id).onchange=reset;for(const id of ["q","er-min","er-max"])by(id).oninput=reset;
+by("er-clear").onclick=()=>{by("er-min").value="";by("er-max").value="";reset();by("er-min").focus()};
 by("load").onclick=()=>{limit+=100;render()};render();
 }
 </script></body></html>

@@ -1,6 +1,6 @@
 
 (()=>{'use strict';
-const D=window.SHOE_DATA,S=D.shoes,stats=D.stats;let state={terrain:'road',lab:'rtings',zone:'forefoot',sort:'ratio',q:'',category:'all',brand:'all',plate:'all',eligibility:'all',wmin:null,wmax:null,stackzone:'heel',smin:null,smax:null,page:'ranking'},selected=[];const $=id=>document.getElementById(id),f=(n,d=1)=>n==null?'—':Number(n).toFixed(d),fmt=(n,u,d=1)=>n==null?'Not reported':f(n,d)+' '+u,escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),safeurl=url=>/^https:\/\/(www\.)?(rtings\.com|runrepeat\.com)\//i.test(url||'')?url:null;const EMPTY_MEASUREMENT=Object.freeze({});
+const D=window.SHOE_DATA,S=D.shoes,stats=D.stats;let state={terrain:'road',lab:'rtings',zone:'forefoot',sort:'ratio',q:'',category:'all',brand:'all',plate:'all',eligibility:'all',wmin:null,wmax:null,stackzone:'heel',smin:null,smax:null,erMin:null,erMax:null,page:'ranking'},selected=[];const $=id=>document.getElementById(id),f=(n,d=1)=>n==null?'—':Number(n).toFixed(d),fmt=(n,u,d=1)=>n==null?'Not reported':f(n,d)+' '+u,escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),safeurl=url=>/^https:\/\/(www\.)?(rtings\.com|runrepeat\.com)\//i.test(url||'')?url:null;const EMPTY_MEASUREMENT=Object.freeze({});
 // The published dataset uses null for a laboratory that has not measured a shoe.
 const measurements=(shoe,source)=>shoe.labs?.[source]??EMPTY_MEASUREMENT;
 const validRatio=(shoe,source,zone)=>{
@@ -48,6 +48,24 @@ $('snapshot-details').textContent=`Built from ${D.snapshot}. Generated ${new Dat
 [...new Set(S.map(x=>x.brand))].sort((a,b)=>a.localeCompare(b)).forEach(b=>{let o=document.createElement('option');o.value=b;o.textContent=b;$('brand-select').appendChild(o)});
 function available(x){return state.sort==='name'||val(x)!=null}
 function inRange(v,lo,hi){return lo==null&&hi==null||v!=null&&(lo==null||v>=lo)&&(hi==null||v<=hi)}
+function readERFilter(){
+ const min=$('er-min'),max=$('er-max');
+ state.erMin=min.value===''?null:min.valueAsNumber;
+ state.erMax=max.value===''?null:max.valueAsNumber;
+ return min.validity?.valid===false||max.validity?.valid===false?'Enter an energy return from 0 to 100%.':
+   state.erMin!=null&&state.erMax!=null&&state.erMin>state.erMax?'Minimum energy return cannot exceed maximum.':'';
+}
+const hasERFilter=()=>state.erMin!=null||state.erMax!=null;
+function matchesER(shoe){
+ if(!hasERFilter())return true;
+ const sources=state.lab==='combined'?['rtings','runrepeat']:[state.lab];
+ return sources.every(lab=>{
+   const measurement=measurements(shoe,lab), value=measurement[state.zone];
+   const disposition=D.catalogue_dispositions?.[measurement.source_url];
+   return !(disposition?.status==='pending_source_conflict'&&disposition.zone===state.zone)
+     && Number.isFinite(value)&&inRange(value,state.erMin,state.erMax);
+ });
+}
 function filtered(){
  return S.filter(x=>{
    if(state.terrain!=='all'&&(x.terrain||'road')!==state.terrain)return false;
@@ -61,7 +79,7 @@ function filtered(){
    if(state.lab==='combined'){
       if(!inRange(measurements(x,'rtings').weight,state.wmin,state.wmax)||!inRange(measurements(x,'runrepeat').weight,state.wmin,state.wmax))return false;
    }else if(!inRange(data(x).weight,state.wmin,state.wmax))return false;
-   return inRange(x.stack?.[state.stackzone],state.smin,state.smax);
+   return matchesER(x)&&inRange(x.stack?.[state.stackzone],state.smin,state.smax);
  }).sort((a,b)=>{
     if(state.sort==='name')return a.name.localeCompare(b.name);
     const va=val(a),vb=val(b);
@@ -95,9 +113,13 @@ function updateFilterSummary(){
  if(state.plate!=='all')active.push(({carbon:'Carbon plate',none:'No plate',other:'Other plate'})[state.plate]||state.plate);
  if(state.wmin!=null||state.wmax!=null)active.push((state.wmin!=null?state.wmin:'Any')+'–'+(state.wmax!=null?state.wmax:'Any')+' g');
  if(state.smin!=null||state.smax!=null)active.push((state.stackzone==='heel'?'Heel':'Forefoot')+' stack '+(state.smin!=null?state.smin:'Any')+'–'+(state.smax!=null?state.smax:'Any')+' mm');
+ if(hasERFilter()){
+   const range=state.erMin==null?'≤ '+state.erMax+'%':state.erMax==null?'≥ '+state.erMin+'%':state.erMin+'–'+state.erMax+'%';
+   active.push('ER '+range+(state.lab==='combined'?' in both labs':''));
+ }
  if(state.q.trim())active.push('Search: '+state.q.trim());
  const summary=active.join(' · ');$('active-filter-summary').textContent=summary;$('active-filter-summary').title=summary;
- const n=Number(state.brand!=='all')+Number(state.plate!=='all')+Number(state.wmin!=null||state.wmax!=null)+Number(state.smin!=null||state.smax!=null);
+ const n=Number(state.brand!=='all')+Number(state.plate!=='all')+Number(state.wmin!=null||state.wmax!=null)+Number(state.smin!=null||state.smax!=null)+Number(hasERFilter());
  const badge=$('advanced-filter-count');badge.textContent=n+' active';badge.hidden=!n;
 }
 function render(){
@@ -117,8 +139,12 @@ function render(){
  $('purpose-filter').hidden=state.terrain!=='road';
  $('selected-count').textContent=selected.length;
  $('rank-desc').textContent=({road:'Road',trail:'Trail',all:'All terrain'}[state.terrain])+' · '+labName()+' '+state.zone+(state.lab==='combined'?' · NOT_HARMONIZED':'')+(state.sort.startsWith('stack')?' · '+state.stackzone+' stack':'');
+ const erError=readERFilter(), erZone=state.zone==='heel'?'Heel':'Forefoot';
+ $('er-source-label').textContent=erZone+' · '+(state.lab==='combined'?'both labs must match':labName());
+ $('er-error').textContent=erError;$('er-error').hidden=!erError;
+ for(const id of ['er-min','er-max'])$(id).setAttribute('aria-invalid',String(!!erError));
  updateFilterSummary();
- const arr=filtered(),count=arr.filter(available).length;
+ const arr=erError?[]:filtered(),count=arr.filter(available).length;
  $('result-count').textContent=`${count} ranked / ${arr.length} found`;
  let max=Math.max(0.00001,...arr.map(x=>val(x)||0).filter(n=>n>0));
  $('shoe-list').innerHTML=arr.length?arr.map((x,i)=>{
@@ -130,7 +156,7 @@ function render(){
    x.comparability==='NOT_HARMONIZED'?'<span class="pill">2 labs</span>':'';
    const trailPill=(x.terrain==='trail'&&x.trail_metrics?.lug_depth_mm!=null)?`<span class="pill">${f(x.trail_metrics.lug_depth_mm,1)} mm lugs</span>`:'';
    return `<article class="shoe"><div class="shoe-top"><div class="rank">${has?String(i+1).padStart(2,'0'):'—'}</div><div style="flex:1;min-width:0"><div class="shoe-name">${escape(x.name)}</div><div class="subtitle">${escape(x.brand)} · ${escape(x.category_label||'Unclassified')} · ${detail} · ${x.stack?.heel==null?'stack missing':f(x.stack.heel,1)+' mm heel stack*'}</div></div><div class="shoe-val">${metricHtml(x)}</div></div><div class="shoe-bottom"><span class="pill">${escape(x.terrain==='trail'?'Trail':x.plate_as_recorded||'plate unknown')}</span>${trailPill}${note}${x.issues.length?`<span class="pill warn">${x.issues.length} flags</span>`:''}${(state.lab==='runrepeat'||state.lab==='combined')&&rr.evidence==='third_party_mirror'?'<span class="pill warn">RunRepeat mirror</span>':''}${(state.lab==='rtings'||state.lab==='combined')&&x.table?'<span class="pill warn">RTINGS table · provisional</span>':''}</div><div class="mini-bar"><span style="width:${has&&v!=null&&state.sort!=='name'?Math.min(100,Math.max(0,Math.round((state.sort==='weight'||state.sort==='stack-low'?max-v+10:v)/max*100))):0}%"></span></div><div class="shoe-actions"><button data-open="${escape(x.slug)}">View lab data</button><button class="primary ${isSelected?'selected':''}" data-add="${escape(x.slug)}" aria-label="${isSelected?'Remove':'Add'} ${escape(x.name)} ${isSelected?'from':'to'} compare">${isSelected?'✓ Selected':'+ Compare'}</button></div></article>`;
- }).join(''):`<div class="empty">No shoes with measurements matching these filters. Combined requires BOTH laboratory ratios in the selected zone.</div>`;
+ }).join(''):`<div class="empty">${erError||'No shoes match these filters.'}</div>`;
  renderCompare();
 }
 function renderCompare(){
@@ -165,5 +191,6 @@ document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',(
 document.querySelectorAll('[data-terrain]').forEach(b=>b.addEventListener('click',()=>{state.terrain=b.dataset.terrain;state.category='all';state.sort='ratio';if(state.terrain==='road'){state.lab='rtings';state.eligibility='all'}else{state.lab='runrepeat';state.eligibility='all'}$('eligibility-select').value=state.eligibility;render()}));
 document.querySelectorAll('[data-lab]').forEach(b=>b.addEventListener('click',()=>{state.lab=b.dataset.lab;if(state.lab==='combined'&&(state.sort==='er'||state.sort==='weight'))state.sort='ratio';render()}));document.querySelectorAll('[data-category]').forEach(b=>b.addEventListener('click',()=>{state.category=b.dataset.category;if(state.category!=='all'){state.eligibility='all';$('eligibility-select').value='all'}render()}));document.querySelectorAll('[data-zone]').forEach(b=>b.addEventListener('click',()=>{state.zone=b.dataset.zone;render()}));$('sort-select').addEventListener('change',e=>{state.sort=e.target.value;render()});let searchTimer=null;$('search').addEventListener('input',e=>{state.q=e.target.value;clearTimeout(searchTimer);searchTimer=setTimeout(render,150)});$('brand-select').addEventListener('change',e=>{state.brand=e.target.value;render()});$('plate-select').addEventListener('change',e=>{state.plate=e.target.value;render()});$('eligibility-select').addEventListener('change',e=>{state.eligibility=e.target.value;render()});
 for(let [id,key] of [['weight-min','wmin'],['weight-max','wmax'],['stack-min','smin'],['stack-max','smax']])$(id).addEventListener('input',e=>{let raw=e.target.value.trim(),n=Number(raw);state[key]=raw!==''&&Number.isFinite(n)&&n>=0?n:null;render()});
-$('stack-zone').addEventListener('change',e=>{state.stackzone=e.target.value;render()});$('reset').addEventListener('click',()=>{clearTimeout(searchTimer);state.q='';state.terrain='road';state.lab='rtings';state.zone='forefoot';state.sort='ratio';state.category='all';state.brand='all';state.plate='all';state.eligibility='all';state.wmin=null;state.wmax=null;state.smin=null;state.smax=null;state.stackzone='heel';$('search').value='';$('sort-select').value='ratio';$('eligibility-select').value='screened_non_eva';$('brand-select').value='all';$('plate-select').value='all';$('stack-zone').value='heel';['weight-min','weight-max','stack-min','stack-max'].forEach(id=>$(id).value='');render()});$('read-method').addEventListener('click',e=>{e.preventDefault();switchpage('about')});$('shoe-list').addEventListener('click',e=>{let p=e.target.closest('[data-add]'),d=e.target.closest('[data-open]');if(p)add(p.dataset.add);else if(d)showDetails(d.dataset.open)});$('compare-list').addEventListener('click',e=>{let b=e.target.closest('[data-remove]');if(b)add(b.dataset.remove)});$('close-dialog').addEventListener('click',close);$('dialog-overlay').addEventListener('click',e=>{if(e.target===$('dialog-overlay'))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});render();
+for(const id of ['er-min','er-max'])$(id).addEventListener('input',render);
+$('stack-zone').addEventListener('change',e=>{state.stackzone=e.target.value;render()});$('reset').addEventListener('click',()=>{clearTimeout(searchTimer);state.q='';state.terrain='road';state.lab='rtings';state.zone='forefoot';state.sort='ratio';state.category='all';state.brand='all';state.plate='all';state.eligibility='all';state.wmin=null;state.wmax=null;state.smin=null;state.smax=null;state.stackzone='heel';$('search').value='';$('sort-select').value='ratio';$('eligibility-select').value='all';$('brand-select').value='all';$('plate-select').value='all';$('stack-zone').value='heel';['weight-min','weight-max','stack-min','stack-max','er-min','er-max'].forEach(id=>$(id).value='');render()});$('read-method').addEventListener('click',e=>{e.preventDefault();switchpage('about')});$('shoe-list').addEventListener('click',e=>{let p=e.target.closest('[data-add]'),d=e.target.closest('[data-open]');if(p)add(p.dataset.add);else if(d)showDetails(d.dataset.open)});$('compare-list').addEventListener('click',e=>{let b=e.target.closest('[data-remove]');if(b)add(b.dataset.remove)});$('close-dialog').addEventListener('click',close);$('dialog-overlay').addEventListener('click',e=>{if(e.target===$('dialog-overlay'))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});render();
 })();
