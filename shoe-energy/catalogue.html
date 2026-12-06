@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>All shoes | Shoe Energy Lab</title>
+<style>
+:root{color-scheme:light;--bg:#f4f7f5;--card:#fff;--ink:#172a2a;--sub:#435a55;--line:#cbd8d1;--accent:#245d43;--active:#dcecd0}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:28px 16px 48px}h1{font-size:clamp(2rem,7vw,3rem);line-height:1.04;margin:16px 0 8px}h2{font-size:1.15rem;margin:14px 0 8px}p{margin:8px 0;color:var(--sub)}
+a{color:var(--accent);font-weight:660;text-underline-offset:3px}input,button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 10px}
+button{cursor:pointer}button[aria-pressed=true]{background:var(--active);border-color:#86a877;font-weight:700}
+:focus-visible{outline:2px solid #145b92;outline-offset:3px}.controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:end}.controls label{display:grid;min-width:120px;gap:3px;font-size:14px}.controls .search{flex:1;min-width:160px}.controls input{width:100%}.meta,.source{font-size:.875rem;color:var(--sub)}
+section{background:var(--card);padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin:14px 0}.entry{display:grid;grid-template-columns:1fr auto;gap:3px 8px;border-top:1px solid var(--line);padding:8px 0}.stat{font-variant-numeric:tabular-nums;text-align:right;font-weight:700}.source{grid-column:1/-1}.no{color:var(--sub)}#shown{margin:10px 0}#load{margin-top:5px}
+</style></head>
+<body><main><a href="./">‹ Filtered rankings</a><h1>All reviewed shoes</h1>
+<p id="totals">Loading review inventory…</p>
+<p>The same model can appear under both publishers. Their tests are ranked separately. A dash means no usable value was found; it is never counted as zero.</p>
+<div class="controls" aria-label="View"><button id="all" aria-pressed="true" type="button">Full catalogue</button><button id="rank" aria-pressed="false" type="button">All-shoes ER ranking</button></div>
+<div class="controls"><label class="search">Search shoes <input id="q" type="search" placeholder="e.g. Hyperboost Run"></label><label>Lab<select id="lab"><option value="">Both labs</option><option value="runrepeat">RunRepeat</option><option value="rtings">RTINGS</option></select></label><label id="zone-label" hidden>Rank by<select id="zone"><option value="6">Forefoot ER</option><option value="7">Heel ER</option></select></label></div>
+<p id="shown" class="meta" aria-live="polite"></p><div id="rows"></div><button id="load" type="button" hidden>Show more</button>
+<p class="meta">Catalogue evidence can be an original review, a publisher comparison table, or an exact source already present in the database. The site’s eligibility filters still apply in <a href="./">Filtered rankings</a>.</p>
+<noscript><p>This catalogue needs JavaScript to display shoe rows.</p></noscript>
+</main><script src="catalogue.js"></script><script>
+"use strict";
+const by=x=>document.getElementById(x), data=window.CATALOGUE;
+if(!data) {by("totals").textContent="The catalogue could not be loaded."; }
+else {
+const labels={runrepeat:"RunRepeat",rtings:"RTINGS"}, evidence={original_review:"Original RunRepeat review",official_index_and_uploaded_comparison_table:"RTINGS comparison table snapshot",official_index_only:"RTINGS review index",public_original_review:"Original RTINGS review",existing_exact_url_lab_series:"Existing exact-link RTINGS series"};
+const terrain={road:"Road",trail:"Trail"};
+let ranking=new URLSearchParams(location.search).get("view")==="ranking", limit=60;
+const c=data.metadata.source_counts;
+by("totals").textContent=c.runrepeat+" RunRepeat reviews · "+c.rtings+" RTINGS reviews · "+data.metadata.review_rows.toLocaleString("en-US")+" source records";
+const add=(el,tag,t,cl)=>{const n=document.createElement(tag);if(t!==null)n.textContent=t;if(cl)n.className=cl;el.append(n);return n};
+const pct=x=>typeof x==="number"?x.toFixed(1)+"%":"—";
+const safe=(u,lab)=>{try {const a=new URL(u);return a.protocol==="https:"&&({rtings:"www.rtings.com",runrepeat:"runrepeat.com"}[lab]===a.hostname)?a.href:null}catch{return null}};
+function render(){
+ by("all").setAttribute("aria-pressed",String(!ranking));by("rank").setAttribute("aria-pressed",String(ranking));by("zone-label").hidden=!ranking;
+ const lab=by("lab").value,z=Number(by("zone").value),q=by("q").value.trim().toLowerCase();
+ const lists=(lab?[lab]:["runrepeat","rtings"]).map(k=>[k,data.records.filter(x=>x[0]===k&&x[1].toLowerCase().includes(q)&&(!ranking||typeof x[z]==="number"))]);
+ by("rows").replaceChildren();let total=0,displayed=0;
+ for(const [k,list] of lists){total+=list.length;if(!list.length)continue;if(ranking)list.sort((a,b)=>b[z]-a[z]||a[1].localeCompare(b[1]));
+  const el=add(by("rows"),"section",null);add(el,"h2",labels[k]+" · "+list.length);
+  for(const [i,x] of list.slice(0,limit).entries()){
+   displayed++;
+   const row=add(el,"div",null,"entry"), name=(ranking?(i+1)+". ":"")+x[1], href=safe(x[2],x[0]);
+   const a=add(row,href?"a":"span",name);if(href)a.href=href;
+   add(row,"span",ranking?pct(x[z]):pct(x[6])+" / "+pct(x[7]),"stat");
+   const bits=[evidence[x[5]]||labels[k]];if(x[3])bits.push(terrain[x[3]]||x[3]);
+   if(x[6]===null&&x[7]===null)bits.push("No ER result available");
+   if(x[9]&&(!ranking||z===7))bits.push(x[9].startsWith("historical")?"Heel: archived comparison, matched to original":x[9]==="original_review_prose"?"Heel: original review text":"Heel: verified database record");
+   if(x[10]&&(!ranking||z===6))bits.push("Forefoot: verified database record");
+   if(typeof x[8]==="number")bits.push(x[8]+" g");add(row,"span",bits.join(" · "),"source");
+  }
+ }
+ by("shown").textContent=ranking?total+" reviews with "+(z===6?"forefoot":"heel")+" ER · "+displayed+" shown":total+" source reviews · "+displayed+" shown · forefoot / heel";
+ if(!total)add(by("rows"),"p","No reviews match these filters.","no");by("load").hidden=displayed>=total;
+}
+function reset(){limit=60;render()}
+by("all").onclick=()=>{ranking=false;reset()};by("rank").onclick=()=>{ranking=true;reset()};
+for(const id of ["lab","zone"])by(id).onchange=reset;by("q").oninput=reset;
+by("load").onclick=()=>{limit+=100;render()};render();
+}
+</script></body></html>
