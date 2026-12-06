@@ -196,8 +196,8 @@
   <section class="control-section inclusion-controls" aria-label="Eligibility and purpose">
     <label class="input-title eligibility-label" for="eligibility-select">Eligibility
       <select id="eligibility-select">
+        <option value="all" selected>All shoes</option>
         <option value="screened_non_eva">Eligible</option>
-        <option value="all">All shoes</option>
         <option value="pending_foam">Pending foam</option>
         <option value="excluded_eva">EVA only</option>
         <option value="below_30">Below 30 mm</option>
@@ -245,7 +245,7 @@
   <details class="method-notes" id="method-notes">
     <summary><span class="summary-left"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg><strong>Data &amp; methodology</strong></span><svg aria-hidden="true" class="chevron" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
     <div class="notes-body">
-      <details class="note-entry"><summary>About eligibility</summary><p>Eligible shoes have reported non-EVA primary foam and measured heel stack at least 30 mm. Source verification is provisional for some shoes; pending chemistry remains pending, not presumed EVA.</p></details>
+      <details class="note-entry"><summary>About eligibility</summary><p>Eligible means a measured heel stack of at least 30 mm and source evidence for a substantive non-EVA midsole foam layer. A named foam or plate alone does not establish chemistry. Shoes below 30 mm, without stack data, with an EVA-only midsole, or with unresolved foam remain accessible under All shoes. A missing energy-return result is not ranked for that lab or zone.</p></details>
       <details class="note-entry"><summary>About combined results</summary><p>Combined forefoot or heel ER/g is the arithmetic mean of the two individually computed lab ratios: (RTINGS ER% ÷ RTINGS weight + RunRepeat ER% ÷ RunRepeat weight) ÷ 2. Shoes must have matching-zone energy return and whole-shoe weight from BOTH sources. It is a custom comparison marked <strong>NOT_HARMONIZED</strong>, not a physical calibration or an improvement estimate. No means of laboratory weights or raw energy-return percentages are calculated.</p></details>
       <details class="note-entry"><summary>About RTINGS data</summary><p>Some measurements come from a user-provided comparison-table snapshot. Individual review dates and revisions have not been verified for every observation. RTINGS and RunRepeat measurements are not harmonized.</p></details>
       <details class="note-entry"><summary>About stack data</summary><p>Heel stack uses RTINGS measurements where available, otherwise provisional RunRepeat-derived values. Forefoot stack is sourced separately from the RunRepeat mirror. Heel-to-toe drop is not forefoot stack height.</p></details>
@@ -258,4 +258,5 @@
 </main><div class="footer">Independent analysis interface · source attribution inside each shoe · no commercial affiliations</div>
 <div class="dialog-backdrop" id="dialog-overlay" role="presentation"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="detail-title" id="dialog"><div class="drag"></div><div class="dialoghead"><div><div class="section-label" id="detail-eyebrow">Shoe details</div><h2 id="detail-title">—</h2></div><button class="close" id="close-dialog" aria-label="Close shoe details">✕</button></div><div id="detail-content"></div></section></div>
 <script src="data.js"></script>
-<script src="app.js?v=72affbff3da1"></script></body></html>
+<script src="catalogue.js?v=354c04edfb51"></script>
+<script src="app.js?v=1a69ebe81d95"></script></body></html>

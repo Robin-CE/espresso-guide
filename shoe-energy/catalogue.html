@@ -17,12 +17,12 @@ section{background:var(--card);padding:10px 12px;border:1px solid var(--line);bo
 <p id="shown" class="meta" aria-live="polite"></p><div id="rows"></div><button id="load" type="button" hidden>Show more</button>
 <p class="meta">Catalogue evidence can be an original review, a publisher comparison table, or an exact source already present in the database. The site’s eligibility filters still apply in <a href="./">Filtered rankings</a>.</p>
 <noscript><p>This catalogue needs JavaScript to display shoe rows.</p></noscript>
-</main><script src="catalogue.js"></script><script>
+</main><script src="data.js"></script><script src="catalogue.js?v=354c04edfb51"></script><script>
 "use strict";
 const by=x=>document.getElementById(x), data=window.CATALOGUE;
 if(!data) {by("totals").textContent="The catalogue could not be loaded."; }
 else {
-const labels={runrepeat:"RunRepeat",rtings:"RTINGS"}, evidence={original_review:"Original RunRepeat review",official_index_and_uploaded_comparison_table:"RTINGS comparison table snapshot",official_index_only:"RTINGS review index",public_original_review:"Original RTINGS review",existing_exact_url_lab_series:"Existing exact-link RTINGS series"};
+const labels={runrepeat:"RunRepeat",rtings:"RTINGS"}, evidence={published_primary_review:"Verified original review in current snapshot",original_review:"Original RunRepeat review",official_index_and_uploaded_comparison_table:"RTINGS comparison table snapshot",official_index_only:"RTINGS review index",public_original_review:"Original RTINGS review",existing_exact_url_lab_series:"Existing exact-link RTINGS series"};
 const terrain={road:"Road",trail:"Trail"};
 let ranking=new URLSearchParams(location.search).get("view")==="ranking", limit=60;
 const c=data.metadata.source_counts;
@@ -44,8 +44,8 @@ function render(){
    add(row,"span",ranking?pct(x[z]):pct(x[6])+" / "+pct(x[7]),"stat");
    const bits=[evidence[x[5]]||labels[k]];if(x[3])bits.push(terrain[x[3]]||x[3]);
    if(x[6]===null&&x[7]===null)bits.push("No ER result available");
-   if(x[9]&&(!ranking||z===7))bits.push(x[9].startsWith("historical")?"Heel: archived comparison, matched to original":x[9]==="original_review_prose"?"Heel: original review text":"Heel: verified database record");
-   if(x[10]&&(!ranking||z===6))bits.push("Forefoot: verified database record");
+   if(x[9]&&(!ranking||z===7))bits.push(x[9].startsWith("historical")?"Heel: archived comparison, matched to original":x[9]==="original_review_prose"?"Heel: original review text":x[9]==="archived_inventory_snapshot"?"Heel: prior catalogue snapshot":"Heel: verified database record");
+   if(x[10]&&(!ranking||z===6))bits.push(x[10]==="archived_inventory_snapshot"?"Forefoot: prior catalogue snapshot":"Forefoot: verified database record");
    if(typeof x[8]==="number")bits.push(x[8]+" g");add(row,"span",bits.join(" · "),"source");
   }
  }
