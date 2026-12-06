@@ -51,3 +51,19 @@ window.CATALOGUE={"metadata":{"association_counts":{"rtings":{"exact_review_url"
    ranking_source_counts:Object.fromEntries(labs.map(lab=>[lab,{forefoot:countBy(lab,6),heel:countBy(lab,7)}]))};
  window.CATALOGUE={metadata,records};
 })();
+
+;(()=>{
+ const data=window.SHOE_DATA, catalogue=window.CATALOGUE;
+ if (!data?.catalogue_dispositions || !catalogue) return;
+ for(const record of catalogue.records){
+   const decision=data.catalogue_dispositions[record[2]];
+   if(decision?.status==='pending_source_conflict' && decision.zone==='forefoot')record[6]=null;
+   if(record[2]==='https://runrepeat.com/walmart-athletic-works-core-jogger-2-0')record[4]='exact_review_url';
+ }
+ catalogue.metadata.ranked_projection_count=data.shoes.length;
+ for(const lab of ['runrepeat','rtings']){
+   const records=catalogue.records.filter(r=>r[0]===lab);
+   catalogue.metadata.association_counts[lab]=records.reduce((counts,row)=>{counts[row[4]]=(counts[row[4]]||0)+1;return counts;},{});
+   catalogue.metadata.ranking_source_counts[lab]={forefoot:records.filter(r=>Number.isFinite(r[6])).length,heel:records.filter(r=>Number.isFinite(r[7])).length};
+ }
+})();
