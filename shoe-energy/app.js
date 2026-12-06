@@ -30,7 +30,19 @@ const val=shoe=>{
          state.sort==='traction'?(shoe.trail_metrics?.forefoot_traction??null):
          state.sort==='shock'?(shoe.trail_metrics?.shock_absorption_heel_sa??null):null;
 };
-$('n-shoes').textContent=stats.shoes;$('n-rt').textContent=stats.rtings_energy;$('n-rr').textContent=stats.runrepeat_energy;$('n-both').textContent=stats.both;
+const catalogue=D.catalogue_review_inventory,fullRanks=catalogue?.ranking_source_counts;
+const hasFullCatalogue=[catalogue?.review_rows,fullRanks?.rtings?.forefoot,fullRanks?.runrepeat?.forefoot].every(Number.isFinite);
+const formatCount=n=>Number.isFinite(n)?n.toLocaleString('en-GB'):'—';
+const showBadge=(id,count,label)=>{if($(id))$(id).textContent=formatCount(count);if(label&&$(id+'-label'))$(id+'-label').textContent=label;};
+showBadge('n-shoes',stats.shoes);
+showBadge('n-rt',hasFullCatalogue?fullRanks.rtings.forefoot:stats.rtings_energy,hasFullCatalogue?'RTINGS forefoot ER':'RTINGS ER · filtered dataset');
+showBadge('n-rr',hasFullCatalogue?fullRanks.runrepeat.forefoot:stats.runrepeat_energy,hasFullCatalogue?'RunRepeat forefoot ER':'RunRepeat ER · filtered dataset');
+showBadge('n-both',hasFullCatalogue?catalogue.review_rows:stats.both,hasFullCatalogue?'source reviews':'both labs · filtered dataset');
+const snapshotDate=new Date(D.built_utc);
+if($('snapshot-badge')&&Number.isFinite(snapshotDate.valueOf())){
+ const dateLabel=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(snapshotDate).toUpperCase();
+ $('snapshot-badge').textContent='SNAPSHOT · '+dateLabel;
+}
 $('coverage-description').textContent=`${stats.shoes} shoe identities: ${stats.terrain_counts?.road??0} road and ${stats.terrain_counts?.trail??0} trail. The trail backfill verifies ${stats.trail?.original_reviews_verified??0} original reviews, with ${stats.trail?.energy_return_pairs??0} same-source ER/weight pairs, ${stats.trail?.complete_stack_pairs??0} complete stack pairs, ${stats.trail?.lug_depth??0} lug-depth observations and ${stats.trail?.forefoot_traction??0} forefoot-traction observations. Exact trail matches in the pinned shoe-lab mirror: ${stats.trail?.exact_mirror_details_matches??0}. Road purpose labels remain ${stats.category_counts?.supershoe??0} supershoes, ${stats.category_counts?.supertrainer??0} supertrainers and ${stats.category_counts?.eva_other_daily_trainers??0} EVA/other daily trainers.`;
 $('snapshot-details').textContent=`Built from ${D.snapshot}. Generated ${new Date(D.built_utc).toLocaleString()}. The original immutable parent is not altered.`;
 [...new Set(S.map(x=>x.brand))].sort((a,b)=>a.localeCompare(b)).forEach(b=>{let o=document.createElement('option');o.value=b;o.textContent=b;$('brand-select').appendChild(o)});
