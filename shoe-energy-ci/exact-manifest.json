@@ -1,0 +1,35 @@
+{
+  "snapshot": "shoe_energy_return_audited_v3.12_2026-12-07.sqlite",
+  "snapshot_label": "SNAPSHOT \u00b7 7 DEC 2026",
+  "filtered_models": 712,
+  "source_reviews": 1005,
+  "ranking_source_counts": {
+    "runrepeat": {
+      "forefoot": 565,
+      "heel": 566
+    },
+    "rtings": {
+      "forefoot": 322,
+      "heel": 322
+    }
+  },
+  "sample": {
+    "slug": "nike-vomero-premium",
+    "detail_contains": [
+      "64.4",
+      "63.3",
+      "78.2"
+    ]
+  },
+  "missing_lab": {
+    "slug": "qiaodan-leili-2-0-gt",
+    "lab": "runrepeat"
+  },
+  "asset_sha256": {
+    "index.html": "4ac8822ce10be1ea853547bf3ebe3345564951f6c947ce56f90edb4ffd6676c1",
+    "app.js": "eaa6760152c80b3102e8d29ceefcef11a85257e30121b3f4b41f7697d765f47b",
+    "data.js": "a1287d075d0353055f176ddf794bfdc69cb2cb1d942c4a8565b69fcba8934d5f",
+    "catalogue.html": "2a379141cd8a2c2281b4c139b1471c71f291168ff1f8e349a4aa7705dfbee4cb",
+    "catalogue.js": "6ef8d840c8d5f0dbf6e97f0ecca1d5c2ceed77efee4bccbedfa4a45cc2710012"
+  }
+}

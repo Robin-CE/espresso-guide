@@ -1,8 +1,8 @@
-name: Shoe energy browser verification
+name: Shoe energy scheduler transport verification
 on:
   push:
-    branches:
-      - shoe-energy-ci-verification-trial
+    branches: [shoe-energy-ci-verification-trial]
+    paths: [shoe-energy-ci/request.json]
 permissions:
   contents: read
 jobs:
@@ -13,85 +13,44 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Validate immutable scheduler request
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, re
+          from pathlib import Path
+          request = json.loads(Path("shoe-energy-ci/request.json").read_text())
+          manifest = Path("shoe-energy-ci/exact-manifest.json").read_bytes()
+          assert set(request) == {"trial", "source_commit", "manifest_sha256", "data_sha256"}
+          assert request["trial"] == "scheduled-v312-2026-12-07"
+          assert request["source_commit"] == "22c89e9940f7dc0cbd7877a25c10732eef4123a5"
+          assert request["manifest_sha256"] == hashlib.sha256(manifest).hexdigest() == "b308570ec3ac84b39b811c62860711228acaf93fa9f26764bef3e45122bd3f38"
+          assert request["data_sha256"] == json.loads(manifest)["asset_sha256"]["data.js"]
+          assert re.fullmatch(r"[a-f0-9]{64}", request["data_sha256"])
+          print(json.dumps({"request_verified": request, "trigger_commit": os.environ["GITHUB_SHA"]}))
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 22c89e9940f7dc0cbd7877a25c10732eef4123a5
+          path: release
+          persist-credentials: false
       - name: Install pinned Chromium driver and browser
         run: |
           python3 -m venv "$RUNNER_TEMP/shoe-browser"
           "$RUNNER_TEMP/shoe-browser/bin/pip" install playwright==1.51.0
           "$RUNNER_TEMP/shoe-browser/bin/python" -m playwright install --with-deps chromium
-      - name: Verify the isolated candidate and live v3.5
-        shell: bash
+      - name: Verify exact candidate assets, live bytes and rendered rankings
         run: |
           set -euo pipefail
-          "$RUNNER_TEMP/shoe-browser/bin/python" - <<'PY'
-          from contextlib import contextmanager
-          from hashlib import sha256
-          from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-          from pathlib import Path
-          from threading import Thread
-          from urllib.request import urlopen
-          from functools import partial
-          import re
-          from playwright.sync_api import sync_playwright
-          root = Path('shoe-energy').resolve()
-          live = 'https://robin-ce.github.io/espresso-guide/shoe-energy/'
-          expected = '6b2d6eec0856e15a91f1641dc3dddf2fdd6a2145f106b7a8f3c084ff979e9398'
-          assert sha256((root / 'data.js').read_bytes()).hexdigest() == expected
-          for name in ('index.html', 'app.js', 'data.js'):
-              with urlopen(live + name, timeout=20) as res:
-                  assert res.status == 200 and res.geturl().startswith(live), name
-                  digest = sha256(res.read(4000001)).hexdigest()
-              assert digest == sha256((root / name).read_bytes()).hexdigest(), name
-              print(f'PASS live exact bytes {name}: {digest}')
-          @contextmanager
-          def candidate():
-              with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=root)) as srv:
-                  t = Thread(target=srv.serve_forever, daemon=True)
-                  t.start()
-                  try:
-                      yield f'http://127.0.0.1:{srv.server_port}/'
-                  finally:
-                      srv.shutdown()
-                      t.join()
-          def smoke(browser, url):
-              page = browser.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
-              errors = []
-              page.on('pageerror', lambda e: errors.append(str(e)))
-              page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
-              response = page.goto(url, wait_until='load', timeout=20000)
-              assert response and response.ok
-              assert 'v3.5_' in page.evaluate('window.SHOE_DATA.snapshot')
-              loc = page.locator
-              def state():
-                  ids = loc('#shoe-list [data-open]').evaluate_all('els=>els.map(e=>e.dataset.open)')
-                  count = loc('#result-count').inner_text()
-                  summary = loc('#active-filter-summary').inner_text()
-                  assert ids and len(ids) == len(set(ids)) and len(ids) == int(re.search(r'(\d+) found', count)[1])
-                  return ids, count, summary
-              first = state()
-              for attr, v in [('lab','runrepeat'), ('lab','combined'), ('lab','rtings'), ('terrain','trail')]:
-                  old = state()
-                  button = loc(f'[data-{attr}="{v}"]')
-                  button.click()
-                  now = state()
-                  assert button.get_attribute('aria-pressed') == 'true' and v in now[2].lower()
-                  assert old[0] != now[0] and old[1] != now[1]
-              loc('#reset').click()
-              assert state() == first and loc('[data-terrain=road]').get_attribute('aria-pressed') == 'true'
-              slug = 'qiaodan-leili-2-0-gt'
-              assert page.evaluate('slug=>window.SHOE_DATA.shoes.find(s=>s.slug===slug).labs.runrepeat==null', slug)
-              loc('[data-open="'+slug+'"]').click()
-              assert all(x in loc('#detail-content').inner_text() for x in ('83.5','82.9','Not reported'))
-              loc('#close-dialog').click()
-              loc('[data-add="'+slug+'"]').click()
-              loc('[data-lab=runrepeat]').click()
-              loc('[data-page=compare]').click()
-              assert 'Not reported' in loc('#compare-list').inner_text()
-              assert not errors, errors
-              print(f'PASS rendered Chromium {browser.version} 390x844 {url}')
-              page.close()
-          with candidate() as local, sync_playwright() as p:
-              browser = p.chromium.launch()
-              smoke(browser, local)
-              smoke(browser, live)
-              browser.close()
-          PY
+          PY="$RUNNER_TEMP/shoe-browser/bin/python"
+          export SHOE_CHROME="$("$PY" -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+          "$PY" shoe-energy-ci/verify_browser_release.py --manifest shoe-energy-ci/exact-manifest.json --site release/shoe-energy --phase both
+          "$PY" -m http.server 8765 --bind 127.0.0.1 --directory release/shoe-energy &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8765/ -o /dev/null
+          for url in http://127.0.0.1:8765 https://robin-ce.github.io/espresso-guide/shoe-energy; do
+            "$PY" shoe-energy-ci/smoke.py "$url"
+            "$PY" release/shoe-energy/tests/er-filter-smoke.py "$url"
+            "$PY" release/shoe-energy/tests/desktop-filter-scroll.py "$url"
+          done
+          echo "SCHEDULER_TRANSPORT_BROWSER_PASS $GITHUB_SHA"
