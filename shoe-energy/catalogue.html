@@ -34,7 +34,7 @@ section{background:var(--card);padding:10px 12px;border:1px solid var(--line);bo
 </div><p id="shown" class="meta" aria-live="polite"></p><div id="rows"></div><button id="load" type="button" hidden>Show more</button>
 <p class="meta">Catalogue evidence can be an original review, a publisher comparison table, or an exact source already present in the database. The site’s eligibility filters still apply in <a href="./">Filtered rankings</a>.</p>
 <noscript><p>This catalogue needs JavaScript to display shoe rows.</p></noscript>
-</main><script src="data.js?v=2-foam"></script><script src="catalogue.js?v=2"></script><script src="view-tools.js?v=2"></script><script>
+</main><script src="data.js?v=2-labs"></script><script src="catalogue.js?v=2"></script><script src="view-tools.js?v=2"></script><script>
 "use strict";
 const by=x=>document.getElementById(x), data=window.CATALOGUE;
 if(data?.metadata?.schema_version!==2||window.SHOE_DATA?.current_projection?.records!==data.records||!window.ShoeView) {
@@ -96,7 +96,18 @@ function render(){
      bits.push("Measurement: "+evidenceLabel(x[11]));
      bits.push("Primary ER: "+(x[11].verified_zones?.join(", ")||"none"));
      if(x[11].reason)bits.push(x[11].reason);
-     if(x[11].ratio_by_zone)bits.push(ratioDescription(x[11],ranking?[z===6?"forefoot":"heel"]:["forefoot","heel"]));
+     if(x[11].ratio_by_zone){
+       // A review link alone must not upgrade a mirror/table or a historical comparison.
+       const ext=window.SHOE_DATA.lab_extensions;
+       const series=ext?.schema_version===1?ext.models?.[x[11].slug]?.[k]:null;
+       const strict={...x[11].ratio_by_zone};
+       for(const zone of ["forefoot","heel"]){
+         if(["withheld","not_available"].includes(strict[zone]))continue;
+         const status=series?.source_url===x[2]?series.pairing?.[zone]:null;
+         strict[zone]=status==="same_specimen"?"confirmed_specimen":status==="same_review_only"?"same_review":"unverified";
+       }
+       bits.push(ratioDescription({ratio_by_zone:strict},ranking?[z===6?"forefoot":"heel"]:["forefoot","heel"]));
+     }
    }if(x[3])bits.push(terrain[x[3]]||x[3]);
    if(x[6]===null&&x[7]===null)bits.push("No ER result available");
    // Join source-only facts by the exact canonical review URL, never by a model name.

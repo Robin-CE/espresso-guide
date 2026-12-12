@@ -151,7 +151,16 @@
 #manual-link{flex-basis:100%;width:100%;min-width:0}
 #manual-link[hidden]{display:none}
 #copy-link{min-height:44px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:inherit;cursor:pointer}
-.foam-row{overflow-wrap:anywhere;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:12px}.foam-row .source-link{min-height:44px;flex-wrap:wrap}</style>
+.foam-row{overflow-wrap:anywhere;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:12px}.foam-row .source-link{min-height:44px;flex-wrap:wrap}.lab-context,.comparison-card .shoe-bottom{margin:7px 0 0}
+.lab-context{margin-left:41px}
+.shoe-bottom .pill{max-width:100%;font-size:11px;color:#23483f;background:#edf5ee}
+.shoe-bottom .pill.warn{background:#fff0dd;color:#7a3705}
+.shoe-bottom .pairing-badge{background:#edf1fa;color:#264465}
+.lab-fields{overflow-wrap:anywhere}
+.lab-fields h4{margin:0 0 4px}
+.lab-fields p{margin:4px 0;font-size:13px}
+.lab-part{margin-top:12px;border-top:1px solid #e8eeed;padding-top:12px}
+</style>
 </head>
 <body>
 <p id="load-error" class="scope-note" role="alert" hidden></p>
@@ -232,6 +241,14 @@
     <div class="advanced-body"><label class="input-title" for="evidence">Evidence
 <select id="evidence" aria-describedby="evidence-note"><option value="all">All evidence</option><option value="primary">Primary review ER only</option></select>
 </label><p id="evidence-note" class="fineprint">Primary review ER only requires a direct review measurement in the selected zone, in both labs for Combined. It excludes mirror and table-only readings. It does not certify the physical specimen.</p>
+<label class="input-title" for="pairing-select">ER/g specimen match
+<select id="pairing-select" aria-describedby="pairing-note">
+  <option value="all">All shoes</option>
+  <option value="same_specimen">Documented same specimen</option>
+  <option value="same_review_only">Same review only</option>
+  <option value="unknown">Unknown pairing with ER/g</option>
+</select></label>
+<p id="pairing-note" class="fineprint">Matches weight to ER for the selected zone. A review alone does not prove the same shoe was tested. Combined shows the weaker of the two lab matches. All shoes also includes unavailable ratios.</p>
       <div class="advanced-two">
         <label class="input-title" for="brand-select">Brand
           <select id="brand-select"><option value="all">All brands</option></select>
@@ -287,6 +304,6 @@
 <div class="page" id="about-page"><div class="section-title"><h2>Methodology</h2></div><div class="subpanel" style="margin-top:0"><h2>What these numbers mean</h2><p><strong>Energy return (%)</strong> is the measured recovery in the laboratory’s compression test. The forefoot and heel are different measurements. <strong>Energy return per gram</strong> divides the selected laboratory’s percentage by the same laboratory’s whole-shoe weight.</p><p>Percentage points per gram is a custom comparative metric, not energy in joules, a standardized efficiency measurement, or a validated predictor of running economy.</p><p><strong>RTINGS and RunRepeat use distinct testing protocols.</strong> They remain distinct in the database. The optional <strong>Combined ER/g</strong> ranking is an unharmonized average of the two separate ratios: <code>(RTINGS ER% / RTINGS g + RunRepeat ER% / RunRepeat g) / 2</code>. A shoe must have valid same-laboratory energy return and weight from BOTH sources; only matched-zone ratios are compared. No mean shoe weight or raw ER percentage is presented as a physical result. This summary has the mandatory <code>NOT_HARMONIZED</code> label.</p></div><div class="subpanel"><h2>Data quality &amp; coverage</h2><p id="coverage-description"></p><p id="coverage-gaps"></p><p><strong>Foam:</strong> Original reviews and manufacturer sources are distinguished. A broad TPE description does not identify a precise polymer. Missing or unknown chemistry remains pending. Branded foam names are not treated as polymer proof, and eligibility remains pending where layer assignment is not supported.</p><p>Missing or disputed observations do not count as zero. Review links identify a shoe; scores can come from a different snapshot. Check the evidence on each lab record. A review-level pairing is not proof of the same physical specimen.</p></div><div class="subpanel"><h2>Road purpose labels and eligibility</h2><p>Purpose and eligibility are separate filters. <strong>Supershoe:</strong> primarily racing. <strong>Supertrainer:</strong> eligible performance-training shoes. <strong>Other daily trainers:</strong> a purpose group, not a foam type. Look in the shoe details for branded materials, chemistry and evidence. Trail is an official terrain category and is not forced into a road-purpose group.</p><p>Open an individual shoe to inspect its source evidence, version and audit flags.</p></div><div class="subpanel"><h2>Data and updates</h2><p>This website is a static, published <strong>snapshot</strong>. New observations require a validated release; edits to the immutable archival parent are prohibited.</p><p id="snapshot-details"></p></div></div>
 </main><div class="footer">Independent analysis interface · source attribution inside each shoe · no commercial affiliations</div>
 <div class="dialog-backdrop" id="dialog-overlay" role="presentation"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="detail-title" id="dialog"><div class="drag"></div><div class="dialoghead"><div><div class="section-label" id="detail-eyebrow">Shoe details</div><h2 id="detail-title">—</h2></div><button class="close" id="close-dialog" aria-label="Close shoe details">✕</button></div><div id="detail-content"></div></section></div>
-<script src="data.js?v=2-foam"></script>
+<script src="data.js?v=2-labs"></script>
 <script src="catalogue.js?v=2"></script><script src="view-tools.js?v=2"></script>
-<script src="app.js?v=59a86249b474"></script></body></html>
+<script src="app.js?v=fc1d5dc76483"></script></body></html>
