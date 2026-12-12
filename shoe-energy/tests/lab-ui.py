@@ -21,7 +21,7 @@ with sync_playwright() as pw:
             page.goto(base+'?'+query)
             assert page.evaluate('window.SHOE_DATA.lab_extensions.schema_version')==1
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
-            assert loc('.shoe').evaluate_all("""cards=>cards.every(c=>c.querySelectorAll('.pill').length===3 &&
+            assert loc('.shoe').evaluate_all("""cards=>cards.every(c=>c.querySelectorAll('.pill').length===2 &&
                   c.scrollWidth<=c.clientWidth+1)""")
         def detail(slug):
             loc('[data-open="'+slug+'"]').click()
@@ -29,8 +29,9 @@ with sync_playwright() as pw:
             assert page.evaluate('document.querySelector("#dialog").scrollWidth <= document.querySelector("#dialog").clientWidth+1')
             return loc('.lab-fields').inner_text()
         visit('lab=runrepeat&q=Vomero+Plus')
-        expect(loc('.shoe-bottom .pill')).to_have_text(['No plate','Foam: ZoomX','ER/g · Same review only'])
+        expect(loc('.shoe-bottom .pill')).to_have_text(['No plate','Foam: TPE (broad family)'])
         text=detail('nike-vomero-plus')
+        expect(loc('#dialog')).to_contain_text('ZoomX')
         assert 'RunRepeat · forefoot: Same review only · heel: Pairing unknown' in text
         assert 'RTINGS · forefoot: Pairing unknown' in text
         assert text.count('Not reported')>=3
@@ -48,7 +49,7 @@ with sync_playwright() as pw:
         expect(loc('.shoe')).to_have_count(1)
         loc('[data-zone=forefoot]').click()
         loc('[data-lab=combined]').click()
-        expect(loc('.pairing-badge')).to_have_text('ER/g · Pairing unknown')
+        expect(loc('.shoe')).to_have_count(1)
         pairing.select_option('same_specimen')
         expect(loc('#shoe-list .empty')).to_contain_text('A review alone is not proof')
         loc('#reset').click()
@@ -65,11 +66,15 @@ with sync_playwright() as pw:
         expect(loc('.shoe-bottom')).to_contain_text('Carbon Fiber Rods')
         visit('terrain=trail&q=Tecton+X+4')
         expect(loc('.shoe-bottom')).to_contain_text('Plate conflict')
+        expect(loc('.shoe-bottom')).to_contain_text('Foam: PEBA')
+        text=detail('hoka-tecton-x-4')
+        assert 'Cold foam firmness' in text and 'not how much energy it returns' in text
+        page.keyboard.press('Escape')
         visit('terrain=trail')
         no_brand=page.evaluate("""()=>window.SHOE_DATA.shoes.find(x=>x.terrain==='road'&&!x.foams.length).name""")
         loc('[data-terrain=road]').click()
         loc('#search').fill(no_brand)
-        expect(loc('.shoe-bottom').first).to_contain_text('Foam: name unknown')
+        expect(loc('.shoe-bottom').first).to_contain_text('Foam: type unknown')
         sample=page.evaluate("""()=>Object.entries(window.SHOE_DATA.lab_extensions.models)
           .filter(([s,l])=>l.runrepeat?.traction.some(t=>!t.surface&&!t.condition&&!t.protocol_default))
           .map(([s,l])=>[s,l.runrepeat.traction.find(t=>!t.surface&&!t.condition&&!t.protocol_default).value])[0]""")
@@ -108,6 +113,9 @@ with sync_playwright() as pw:
                 lab.traction=[{zone:'heel',surface:'stone',condition:'dry',value:0,unit:'coefficient',protocol:'<b>fake</b>',source_url:'javascript:alert(1)'},
                   {zone:'forefoot',surface:'concrete',condition:'wet',value:0.77,unit:'reported',context_methodology:'2.6'}];
             }""",slug)
+            loc('[data-zone=heel]').click()
+            expect(loc('.shoe-bottom .test-badge')).to_have_text(['Rocker measured','Bending measured','Cold ER measured'])
+            assert loc('.shoe').evaluate_all("cards=>cards.every(c=>c.scrollWidth<=c.clientWidth+1)")
             text=detail(slug)
             for token in ['heel · room 23 °C: 71.1% → -5 °C: 66.4% · -4.7 pp','forefoot · angle 17° · apex 59%','heel · radius 95 mm · area 25 cm²','stiffness 2.5 N/mm','stiffness 0.07 N·m/°','force 12 N','bending ER 54.3%','0 (coefficient) · stone · dry','Later review v2.6 reports wet concrete for this score; original conditions not confirmed','<b>fake</b>']:
                 assert token in text,token
@@ -116,7 +124,7 @@ with sync_playwright() as pw:
             page.evaluate("""()=>{for(const l of Object.values(window.SHOE_DATA.lab_extensions.models['nike-vomero-plus']))l.pairing.forefoot='same_specimen'}""")
             loc('#more-filters summary').click()
             pairing.select_option('same_specimen')
-            expect(loc('.pairing-badge')).to_have_text('ER/g · Same specimen')
+            expect(loc('.shoe')).to_have_count(1)
         assert not errors,errors
         print(f'PASS {w}×{h}: card labels, Compare, nulls, pairing by zone and lab, reload/reset, traction; later review={bool(context)}, synthetic={local}')
         page.close()

@@ -177,17 +177,23 @@ function shoeBadges(x){
  const p=plateIndex.get(x);
  const plate=({unknown:'Plate unreported',none:'No plate',conflict:'Plate conflict'})[p.material]||
    (x.plate_as_recorded==='plated-other'?'Other plate':p.shape==='unknown'?'Plate: '+x.plate_as_recorded:x.plate_as_recorded);
- const names=new Map();
- for(const foam of x.foams||[]){
-   const name=foam.branded_foam_name?.trim();
-   if(name&&!/^(not advertised|not reported|unknown|n\/a)$/i.test(name)&&!names.has(name.toLowerCase()))names.set(name.toLowerCase(),name);
- }
- const brand=names.size?[...names.values()].join(' / '):'name unknown';
- const pair=pairingForView(x);
+ const foamTypes=[...new Set((x.foams||[]).filter(o=>['lab_identified','source_reported'].includes(o.chemistry_status))
+   .map(o=>o.chemistry_family?.trim()).filter(Boolean))];
+ const foam=foamTypes.map(t=>t==='TPE'?'TPE (broad family)':t).join(' / ')||'type unknown';
+ const extensions=labsForView().map(k=>extension(x,k));
+ const hasMeasure=(key,fields,accept=()=>true)=>extensions.some(lab=>
+   lab?.[key]?.some(o=>accept(o)&&fields.some(k=>Number.isFinite(o[k]))));
+ const rocker=hasMeasure('rocker',['angle_deg','apex_pct','length_mm','height_mm','radius_mm','area_cm2'],
+   o=>['heel','forefoot'].includes(o.zone));
+ const cold=x.terrain==='trail'&&extensions.some(lab=>lab?.cold_compression?.some(o=>
+   ['heel','forefoot'].includes(o.zone)&&[o.room_er_pct,o.cold_er_pct,o.cold_temp_c,o.delta_pp].every(Number.isFinite)));
+ const bending=hasMeasure('bending',['stiffness_n_mm','stiffness_nm_deg','force_n','bending_er_pct']);
  return '<div class="shoe-bottom">'+
    '<span class="pill'+(p.material==='conflict'?' warn':'')+'">'+escape(plate)+'</span>'+
-   '<span class="pill">Foam: '+escape(brand)+'</span>'+
-   '<span class="pill pairing-badge">'+(pair==='unavailable'?'':'ER/g · ')+pairingText[pair]+'</span></div>';
+   '<span class="pill">Foam: '+escape(foam)+'</span>'+
+   (rocker?'<span class="pill test-badge">Rocker measured</span>':'')+
+   (bending?'<span class="pill test-badge">Bending measured</span>':'')+
+   (cold?'<span class="pill test-badge">Cold ER measured</span>':'')+'</div>';
 }
 function labContext(x){
  const parts=[];
@@ -237,11 +243,15 @@ function labFields(x){
  };
  const traction=x.terrain==='trail'?rows('traction',o=>num(o.value)&&zones.includes(o.zone)?
    o.zone+' · '+o.value+({coefficient:' (coefficient)',N:' N'}[o.unit]||' (reported score)')+' · '+surface(o):''):'';
+ const coldFirming=x.terrain==='trail'&&x.runrepeat_url?
+   '<section class="lab-part"><h4>Cold foam firmness</h4><p class="smallmuted">A freezer durometer test measures how much the foam firms up, not how much energy it returns. See the review for any cold readings.</p>'+
+   sourceHref(x.runrepeat_url,'RunRepeat review')+
+   sourceHref('https://runrepeat.com/testing-methodology','RunRepeat freezer test method')+'</section>':'';
  const part=(title,body,note='')=>'<section class="lab-part"><h4>'+title+'</h4>'+(body||'<p class="smallmuted">Not reported</p>')+(note?'<p class="smallmuted">'+note+'</p>':'')+'</section>';
  return '<div class="detail-section lab-fields"><h3>ER/g pairing</h3>'+pairing+
   '<p class="smallmuted">Same review only does not establish that the same physical shoe was weighed and tested.</p>'+
   part('Cold compression ER',cold,cold?'Change = cold minus room, in percentage points.':'')+
-  part('Rocker geometry',rocker)+part('Bending test',bending,bending?'Bending ER is not compression ER and does not enter the ranking.':'')+
+  coldFirming+part('Rocker geometry',rocker)+part('Bending test',bending,bending?'Bending ER is not compression ER and does not enter the ranking.':'')+
   (x.terrain==='trail'?part('Traction by test surface',traction,'Concrete grip does not establish grip on wet roots or rocks. Unspecified conditions are not assumed wet or dry.'):'')+'</div>';
 }
 
