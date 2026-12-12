@@ -34,7 +34,7 @@ section{background:var(--card);padding:10px 12px;border:1px solid var(--line);bo
 </div><p id="shown" class="meta" aria-live="polite"></p><div id="rows"></div><button id="load" type="button" hidden>Show more</button>
 <p class="meta">Catalogue evidence can be an original review, a publisher comparison table, or an exact source already present in the database. The site’s eligibility filters still apply in <a href="./">Filtered rankings</a>.</p>
 <noscript><p>This catalogue needs JavaScript to display shoe rows.</p></noscript>
-</main><script src="data.js?v=2"></script><script src="catalogue.js?v=2"></script><script src="view-tools.js?v=2"></script><script>
+</main><script src="data.js?v=2-foam"></script><script src="catalogue.js?v=2"></script><script src="view-tools.js?v=2"></script><script>
 "use strict";
 const by=x=>document.getElementById(x), data=window.CATALOGUE;
 if(data?.metadata?.schema_version!==2||window.SHOE_DATA?.current_projection?.records!==data.records||!window.ShoeView) {
@@ -99,6 +99,14 @@ function render(){
      if(x[11].ratio_by_zone)bits.push(ratioDescription(x[11],ranking?[z===6?"forefoot":"heel"]:["forefoot","heel"]));
    }if(x[3])bits.push(terrain[x[3]]||x[3]);
    if(x[6]===null&&x[7]===null)bits.push("No ER result available");
+   // Join source-only facts by the exact canonical review URL, never by a model name.
+   const foams=!x[11]?.slug&&href&&window.SHOE_DATA.source_only_foams?.[x[2]];
+   if(Array.isArray(foams))for(const observation of foams){
+     if(observation.source_url!==x[2]||observation.source!==x[0])continue;
+     const material=observation.chemistry_family==="TPE"?"broad TPE; exact polymer unknown":observation.chemistry_family;
+     const details=[observation.branded_foam_name,material].filter(Boolean).join(" / ");
+     if(details)bits.push("Review foam: "+details);
+   }
    if(x[9]&&(!ranking||z===7))bits.push(x[9].startsWith("historical")?"Heel: archived comparison, matched to original":x[9]==="original_review_prose"?"Heel: original review text":x[9]==="archived_inventory_snapshot"?"Heel: prior catalogue snapshot":"Heel: database record");
    if(x[10]&&(!ranking||z===6))bits.push(x[10]==="archived_inventory_snapshot"?"Forefoot: prior catalogue snapshot":"Forefoot: database record");
    const note=window.SHOE_DATA?.catalogue_dispositions?.[x[2]]?.note;if(note&&!bits.includes(note))bits.push(note);if(typeof x[8]==="number")bits.push(x[8]+" g");add(row,"span",bits.join(" · "),"source");
