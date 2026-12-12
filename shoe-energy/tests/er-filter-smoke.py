@@ -18,6 +18,9 @@ with sync_playwright() as p:
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(url+'/')
         def ids():
+            while page.locator('#load-more').is_visible():
+                page.locator('#load-more').click()
+
             return set(page.locator('#shoe-list [data-open]').evaluate_all('els=>els.map(x=>x.dataset.open)'))
         def lay():
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
@@ -42,7 +45,7 @@ with sync_playwright() as p:
                 (s.terrain||'road')===t && labs.every(k=>{
                     const m=s.labs[k];
                     const x=m?.[z], d=window.SHOE_DATA.catalogue_dispositions?.[m?.source_url];
-                    return Number.isFinite(x) && x>=lo && x<=hi &&
+                    return Number.isFinite(x) && Number(x.toFixed(1))>=lo && Number(x.toFixed(1))<=hi &&
                       !(d?.status==='pending_source_conflict' && d.zone===z) &&
                       (labs.length===1 || (m.weight>0 && Number.isFinite(m[z+'_ratio'])));
                 })).map(s=>s.slug)''',[labs,zone,lo,hi,terrain])
@@ -79,7 +82,7 @@ with sync_playwright() as p:
         range_('70','80')
         def catalogue(zone, lo, hi):
             records=page.evaluate('''([z,lo,hi])=>['runrepeat','rtings'].map(k=>window.CATALOGUE.records.filter(x=>
-                x[0]===k && Number.isFinite(x[z]) && x[z]>=lo && x[z]<=hi).length)''',[zone,lo,hi])
+                x[0]===k && Number.isFinite(x[z]) && Number(x[z].toFixed(1))>=lo && Number(x[z].toFixed(1))<=hi).length)''',[zone,lo,hi])
             headings=page.locator('#rows h2').all_inner_texts()
             assert [int(t.rsplit(' · ',1)[1]) for t in headings]==[n for n in records if n]
             assert all(lo<=float(n[:-1])<=hi for n in page.locator('#rows .stat').all_inner_texts())

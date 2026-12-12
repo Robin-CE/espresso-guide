@@ -16,7 +16,10 @@ if (!Object.getOwnPropertyDescriptor(select, 'value').set) {
   });
 }
 const context = createContext({document, window: {scrollTo() {}}, alert: assert.fail, setTimeout, clearTimeout});
+runInContext(read('view-tools.js'), context, {filename: 'view-tools.js'});
 runInContext(read('data.js'), context, {filename: 'data.js'});
+runInContext(read('catalogue.js'),context,{filename:'catalogue.js'});
+assert(context.window.CATALOGUE,'Validated catalogue required');
 const shoes = context.window.SHOE_DATA.shoes;
 const evoFixture = shoes.find(x => x.slug === 'adidas-adizero-evo-sl-2');
 assert(evoFixture?.labs?.runrepeat?.forefoot);
