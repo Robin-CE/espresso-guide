@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Search and sort the K-Citymarket Vaasa Keskusta beer catalogue."><title>Keskusta Beer List</title><link rel="stylesheet" href="./styles.css"></head>
+<body><main class="orbit-page"><header><p class="eyebrow">K-Citymarket Vaasa Keskusta</p><h1>Beer list</h1><p class="lead">Catalogue snapshot · 11 Dec 2026. Prices aren’t a live stock check.</p></header>
+<section class="surface" aria-label="Catalogue filters"><div class="controls">
+<label class="search">Find a beer<input id="search" type="search" placeholder="e.g. Hazy Jane" autocomplete="off"></label>
+<label>Style<select id="style"><option value="">All styles</option></select></label>
+<label>Sort by<select id="sort"><option value="score">Highest exact rating</option><option value="votes">Most ratings</option><option value="price">Lowest price</option><option value="abv">Lowest ABV</option><option value="name">Name A–Z</option></select></label>
+<label>Rating type<select id="status"><option value="">All listings</option><option value="Exact">Exact ratings only</option><option value="Pooled">Pooled ratings</option><option value="Reference">Reference ratings</option><option value="Unverified">Unverified</option></select></label>
+</div><p class="count" id="count" aria-live="polite">Loading catalogue…</p></section>
+<ol class="item-list" id="list"></ol><p id="empty" hidden>No matches. Try a shorter search or clear a filter.</p><noscript>Enable JavaScript to sort the list.</noscript>
+</main><script type="module" src="./app.js"></script></body></html>
